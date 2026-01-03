@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction Recorder - Bhutan</title>
+    <meta name="version" content="3.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://apis.google.com/js/api.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.4/dist/tesseract.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .google-setup {
+            background: #f8f9ff;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .google-setup h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .google-setup input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .google-setup small {
+            color: #666;
+            display: block;
+            margin-bottom: 15px;
+        }
+
+        .connection-status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .status-connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .upload-section {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-section:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+
+        .upload-section.active {
+            background: #e8ebff;
+            border-color: #764ba2;
+            border-style: solid;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .preview-container {
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .form-section {
+            display: none;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .auto-filled {
+            color: #56ab2f;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        input.auto-filled, select.auto-filled, textarea.auto-filled {
+            border-color: #56ab2f;
+            background: #f0fff4;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .transactions-table {
+            width: 100%;
+            margin-top: 30px;
+            border-collapse: collapse;
+            display: none;
+            overflow-x: auto;
+        }
+
+        .transactions-table th,
+        .transactions-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 14px;
+        }
+
+        .transactions-table th {
+            background: #f8f9ff;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .bank-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-bob {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .badge-bnb {
+            background: #fce4ec;
+            color: #c2185b;
+        }
+
+        .badge-other {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .record-count {
+            text-align: center;
+            margin: 20px 0;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .sync-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .debug-panel {
+            background: #f0f0f0;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 Transaction Recorder</h1>
+        <p class="subtitle">AI-powered receipt scanner with Google Sheets sync</p>
+
+        <!-- Google Sheets Setup -->
+        <div class="google-setup" id="googleSetup">
+            <h3>📊 Google Sheets Auto-Sync</h3>
+            <input type="text" id="webAppUrl" placeholder="Paste your Google Apps Script Web App URL">
+            <small>See setup instructions in the GoogleAppsScript.js file</small>
+            <button class="btn" onclick="connectGoogleSheets()">Save Connection</button>
+            <div id="connectionStatus"></div>
+            <p class="help-text">💡 Once connected, every transaction automatically saves to your Google Sheet!</p>
+        </div>
+
+        <div class="status-message" id="statusMessage"></div>
+        <div class="progress-bar" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        
+        <div id="debugPanel" style="display: none; background: #f5f5f5; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-family: monospace; font-size: 12px; max-height: 300px; overflow-y: auto; border: 1px solid #ddd; white-space: pre-wrap; word-break: break-word;"></div>
+
+        <div class="upload-section" id="uploadSection" onclick="document.getElementById('fileInput').click()">
+            <div class="upload-icon">📸</div>
+            <h3>Capture or Upload Receipt</h3>
+            <p style="color: #666; margin-top: 10px;">Click to take photo or select image</p>
+            <input type="file" id="fileInput" accept="image/*" capture="environment">
+        </div>
+
+        <div class="preview-container" id="previewContainer">
+            <img id="previewImage" class="preview-image" alt="Receipt preview">
+        </div>
+
+        <div class="form-section" id="formSection">
+            <form id="transactionForm">
+                <div class="form-group">
+                    <label for="bankName">Bank * <span class="auto-filled" id="bankAutoFilled"></span></label>
+                    <select id="bankName" required>
+                        <option value="">Select Bank</option>
+                        <option value="Bank of Bhutan">Bank of Bhutan (BoB)</option>
+                        <option value="Bhutan National Bank">Bhutan National Bank (BNB)</option>
+                        <option value="Druk PNB Bank">Druk PNB Bank</option>
+                        <option value="T Bank">T Bank</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">Amount (Nu.) * <span class="auto-filled" id="amountAutoFilled"></span></label>
+                    <input type="number" id="amount" step="0.01" placeholder="506.00" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="journalNo">Journal Number / RRNO * <span class="auto-filled" id="journalAutoFilled"></span></label>
+                    <input type="text" id="journalNo" placeholder="2464412 or 600206242684" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="payerName">Payer Name * <span class="auto-filled" id="payerAutoFilled"></span></label>
+                    <input type="text" id="payerName" placeholder="Person/Company making payment" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="payerAccount">Payer Account Number <span class="auto-filled" id="payerAccAutoFilled"></span></label>
+                    <input type="text" id="payerAccount" placeholder="Account number of payer">
+                </div>
+
+                <div class="form-group">
+                    <label for="receiverName">Receiver Name * <span class="auto-filled" id="receiverAutoFilled"></span></label>
+                    <input type="text" id="receiverName" placeholder="Person/Company receiving payment" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="receiverAccount">Receiver Account Number <span class="auto-filled" id="receiverAccAutoFilled"></span></label>
+                    <input type="text" id="receiverAccount" placeholder="Account number of receiver">
+                </div>
+
+                <div class="form-group">
+                    <label for="transactionDate">Transaction Date * <span class="auto-filled" id="dateAutoFilled"></span></label>
+                    <input type="date" id="transactionDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="transactionTime">Transaction Time <span class="auto-filled" id="timeAutoFilled"></span></label>
+                    <input type="time" id="transactionTime">
+                </div>
+
+                <div class="form-group">
+                    <label for="remarks">Payment Purpose / Remarks *</label>
+                    <textarea id="remarks" placeholder="Enter payment purpose or remarks" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category">
+                        <option value="">Select Category</option>
+                        <option value="Supplies">Supplies</option>
+                        <option value="Equipment">Equipment</option>
+                        <option value="Services">Services</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Salary">Salary/Wages</option>
+                        <option value="Rent">Rent</option>
+                        <option value="Transportation">Transportation</option>
+                        <option value="Food & Beverage">Food & Beverage</option>
+                        <option value="Professional Fees">Professional Fees</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="btn-group">
+                    <button type="button" class="btn btn-secondary" onclick="resetForm()">Cancel</button>
+                    <button type="submit" class="btn btn-success">💾 Save & Sync</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="record-count" id="recordCount"></div>
+
+        <div class="action-buttons">
+            <button class="btn" onclick="syncAllToSheets()" id="syncBtn" style="display: none;">
+                🔄 Sync All to Sheets
+            </button>
+            <button class="btn" onclick="exportToExcel()" id="exportBtn" style="display: none;">
+                📊 Export Excel
+            </button>
+            <button class="btn btn-secondary" onclick="clearAllData()" id="clearBtn" style="display: none;">
+                🗑️ Clear All
+            </button>
+        </div>
+
+        <table class="transactions-table" id="transactionsTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Payer</th>
+                    <th>Receiver</th>
+                    <th>Amount</th>
+                    <th>Bank</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="transactionsBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        let currentImage = null;
+
+        // Initialize
+        updateRecordCount();
+        displayTransactions();
+        loadWebAppUrl();
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                currentImage = file;
+                processImage(file);
+            }
+        });
+
+        document.getElementById('transactionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            saveTransaction();
+        });
+
+        function loadWebAppUrl() {
+            const savedUrl = localStorage.getItem('webAppUrl');
+            if (savedUrl) {
+                document.getElementById('webAppUrl').value = savedUrl;
+                showConnectionStatus(true);
+            }
+        }
+
+        function connectGoogleSheets() {
+            const webAppUrl = document.getElementById('webAppUrl').value.trim();
+            if (!webAppUrl) {
+                showStatus('⚠️ Please enter your Google Apps Script Web App URL', 'error');
+                return;
+            }
+            
+            if (!webAppUrl.includes('script.google.com')) {
+                showStatus('⚠️ Invalid URL. Must be a Google Apps Script web app URL', 'error');
+                return;
+            }
+            
+            localStorage.setItem('webAppUrl', webAppUrl);
+            showConnectionStatus(true);
+            showStatus('✅ Connected! Transactions will auto-sync to your Google Sheet.', 'success');
+        }
+
+        function showConnectionStatus(connected) {
+            const statusEl = document.getElementById('connectionStatus');
+            if (connected) {
+                statusEl.innerHTML = '<div class="connection-status status-connected">✓ Connected</div>';
+            } else {
+                statusEl.innerHTML = '<div class="connection-status status-disconnected">✗ Not Connected</div>';
+            }
+        }
+
+        async function processImage(file) {
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                // Show preview
+                document.getElementById('previewImage').src = e.target.result;
+                document.getElementById('previewContainer').style.display = 'block';
+                document.getElementById('uploadSection').classList.add('active');
+                
+                // Show progress
+                document.getElementById('progressBar').style.display = 'block';
+                animateProgress();
+                showStatus('🤖 Reading receipt with OCR...', 'info');
+
+                let debugOutput = '';
+                
+                try {
+                    debugOutput += 'Step 1: File loaded as data URL\n';
+                    debugOutput += 'Step 2: Calling Tesseract.recognize()...\n\n';
+                    document.getElementById('debugPanel').textContent = debugOutput;
+                    document.getElementById('debugPanel').style.display = 'block';
+                    
+                    console.log('Starting Tesseract OCR...');
+                    
+                    // Call Tesseract without logger first
+                    const result = await Tesseract.recognize(e.target.result, 'eng');
+                    const text = result.data.text;
+                    
+                    console.log('✓ OCR Success. Text length:', text.length);
+                    console.log('Text:', text);
+                    
+                    debugOutput = 'Step 3: OCR completed successfully!\n\n';
+                    debugOutput += '=== RAW OCR TEXT (' + text.length + ' chars) ===\n';
+                    debugOutput += text + '\n\n';
+                    document.getElementById('debugPanel').textContent = debugOutput;
+                    
+                    // Parse the extracted text
+                    try {
+                        console.log('Starting parse...');
+                        const extractedData = parseReceiptTextPerfect(text);
+                        console.log('✓ Parse success:', extractedData);
+                        
+                        debugOutput += '=== EXTRACTED DATA ===\n';
+                        debugOutput += JSON.stringify(extractedData, null, 2) + '\n';
+                        document.getElementById('debugPanel').textContent = debugOutput;
+                        
+                        fillFormWithData(extractedData);
+                        
+                        document.getElementById('progressBar').style.display = 'none';
+                        document.getElementById('formSection').style.display = 'block';
+                        showStatus('✅ Receipt scanned! Verify and complete details.', 'success');
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                        debugOutput += '\nStep 4: Parsing failed!\n';
+                        debugOutput += 'Error: ' + parseError.message + '\n\n';
+                        document.getElementById('debugPanel').textContent = debugOutput;
+                        document.getElementById('progressBar').style.display = 'none';
+                        document.getElementById('formSection').style.display = 'block';
+                        showStatus('⚠️ Could not extract data. Please fill in manually.', 'error');
+                    }
+
+                } catch (error) {
+                    console.error('OCR Error:', error);
+                    debugOutput += '\nStep 2: OCR FAILED!\n';
+                    debugOutput += 'Error: ' + error.message + '\n';
+                    debugOutput += 'Stack: ' + error.stack + '\n';
+                    document.getElementById('debugPanel').textContent = debugOutput;
+                    document.getElementById('progressBar').style.display = 'none';
+                    document.getElementById('formSection').style.display = 'block';
+                    showStatus('⚠️ OCR failed. Please fill details manually.', 'error');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function parseReceiptTextPerfect(text) {
+            const data = {
+                bank: 'Other',
+                amount: null,
+                journalNo: '',
+                payerName: '',
+                payerAccount: '',
+                receiverName: '',
+                receiverAccount: '',
+                date: '',
+                time: ''
+            };
+
+            // Bank detection (same as before)
+            if (/(?:bob|mbob|mBOB|MOBILE\s*BANKING|Bank\s*of\s*Bhutan)/i.test(text)) {
+                data.bank = 'Bank of Bhutan';
+            }
+
+            // Amount
+            let amountMatch = text.match(/Nu\.?\s*([\d,]+\.?\d{0,2})/i);
+            if (amountMatch) data.amount = parseFloat(amountMatch[1].replace(/,/g, ''));
+
+            // Journal/RRNO
+            let journalMatch = text.match(/RRNO\s*:?\s*(\d{6,})/i);
+            if (journalMatch) data.journalNo = journalMatch[1];
+
+            // Date
+            let dateMatch = text.match(/(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\s+(\d{4})/i);
+            if (dateMatch) {
+                const monthMap = {
+                    jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+                    jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12',
+                    january: '01', february: '02', march: '03', april: '04', may: '05', june: '06',
+                    july: '07', august: '08', september: '09', october: '10', november: '11', december: '12'
+                };
+                const month = monthMap[dateMatch[2].toLowerCase()];
+                const day = String(dateMatch[1]).padStart(2, '0');
+                const year = dateMatch[3];
+                data.date = `${year}-${month}-${day}`;
+            }
+
+            // Time
+            let timeMatch = text.match(/(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)?/i);
+            if (timeMatch) {
+                let hours = parseInt(timeMatch[1]);
+                const minutes = timeMatch[2];
+                const ampm = timeMatch[4];
+                if (ampm) {
+                    if (ampm.toUpperCase() === 'PM' && hours !== 12) hours += 12;
+                    if (ampm.toUpperCase() === 'AM' && hours === 12) hours = 0;
+                }
+                data.time = String(hours).padStart(2, '0') + ':' + minutes;
+            }
+
+            // ----- FIXED NAME AND ACCOUNT EXTRACTION -----
+            // OCR layout:
+            // From: To:
+            // TASHI PHUNTSHO MR. CHIRAG
+            // XXXXX1541 SHARMA XXXXX5864
+            
+            const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+            let fromToIdx = lines.findIndex(l => /From:\s*To:/i.test(l));
+            
+            if (fromToIdx !== -1 && lines.length > fromToIdx + 2) {
+                const namesLine = lines[fromToIdx + 1];      // "TASHI PHUNTSHO MR. CHIRAG"
+                const accountsLine = lines[fromToIdx + 2];   // "XXXXX1541 SHARMA XXXXX5864"
+                
+                console.log('📍 Names line:', namesLine);
+                console.log('📍 Accounts line:', accountsLine);
+                
+                // Extract payer name: everything before "MR." / "MRS." / etc. (with word boundary)
+                const titleMatch = namesLine.match(/^(.+?)\s+\b(MR|MRS|MS|DR)\b\s*\.?\s*/i);
+                if (titleMatch) {
+                    data.payerName = titleMatch[1].trim();
+                    console.log('✓ Payer name:', data.payerName);
+                }
+                
+                // Extract accounts
+                const accountMatches = accountsLine.match(/([Xx\*]{3,}\d+)/g);
+                if (accountMatches && accountMatches.length >= 2) {
+                    data.payerAccount = accountMatches[0];
+                    data.receiverAccount = accountMatches[1];
+                    console.log('✓ Accounts:', data.payerAccount, data.receiverAccount);
+                }
+                
+                // Extract receiver name: everything after "MR." with word boundary
+                const receiverFirstMatch = namesLine.match(/\b(MR|MRS|MS|DR)\b\s*\.?\s*(.+?)$/i);
+                const receiverFirst = receiverFirstMatch ? receiverFirstMatch[2].trim() : '';
+                
+                // Get middle name from accountsLine (text between two accounts)
+                let receiverMiddle = '';
+                if (accountMatches && accountMatches.length >= 2) {
+                    const betweenAccounts = accountsLine.split(accountMatches[0])[1].split(accountMatches[1])[0];
+                    receiverMiddle = betweenAccounts.trim();
+                }
+                
+                data.receiverName = (receiverFirst + ' ' + receiverMiddle).trim();
+                console.log('✓ Receiver name:', data.receiverName);
+            }
+
+            // Fallback: If not found, try previous logic for accounts
+            if (!data.payerAccount) {
+                let accountMatch = text.match(/From\s*Account\s*:?\s*([\dX\*]{8,})/i);
+                if (accountMatch) data.payerAccount = accountMatch[1];
+            }
+            if (!data.receiverAccount) {
+                let accountMatch = text.match(/To\s*Account\s*:?\s*([\dX\*]{8,})/i);
+                if (accountMatch) data.receiverAccount = accountMatch[1];
+            }
+
+            return data;
+        }
+
+        function fillFormWithData(data) {
+            const fields = [
+                { id: 'bankName', value: data.bank, label: 'bankAutoFilled' },
+                { id: 'amount', value: data.amount, label: 'amountAutoFilled' },
+                { id: 'journalNo', value: data.journalNo, label: 'journalAutoFilled' },
+                { id: 'payerName', value: data.payerName, label: 'payerAutoFilled' },
+                { id: 'payerAccount', value: data.payerAccount, label: 'payerAccAutoFilled' },
+                { id: 'receiverName', value: data.receiverName, label: 'receiverAutoFilled' },
+                { id: 'receiverAccount', value: data.receiverAccount, label: 'receiverAccAutoFilled' },
+                { id: 'transactionTime', value: data.time, label: 'timeAutoFilled' }
+            ];
+
+            fields.forEach(field => {
+                const element = document.getElementById(field.id);
+                if (!element) return;
+                
+                // Only set if value exists and is not null/empty
+                if (field.value !== null && field.value !== "" && field.value !== undefined) {
+                    element.value = field.value;
+                    element.classList.add('auto-filled');
+                    element.setCustomValidity('');
+                    
+                    if (field.label) {
+                        const labelEl = document.getElementById(field.label);
+                        if (labelEl) {
+                            labelEl.textContent = '✓ Auto-filled';
+                        }
+                    }
+                } else {
+                    // Clear any auto-filled class if no value
+                    element.classList.remove('auto-filled');
+                }
+            });
+
+            // Handle date separately
+            if (data.date && data.date !== '') {
+                const dateElement = document.getElementById('transactionDate');
+                if (dateElement) {
+                    dateElement.value = data.date;
+                    dateElement.classList.add('auto-filled');
+                    dateElement.setCustomValidity('');
+                    const dateLabel = document.getElementById('dateAutoFilled');
+                    if (dateLabel) {
+                        dateLabel.textContent = '✓ Auto-filled';
+                    }
+                }
+            }
+        }
+
+        function animateProgress() {
+            const fill = document.getElementById('progressFill');
+            let width = 0;
+            const interval = setInterval(() => {
+                width += 10;
+                fill.style.width = Math.min(width, 90) + '%';
+                if (width >= 90) {
+                    clearInterval(interval);
+                }
+            }, 200);
+        }
+
+        function formatDateDDMMYYYY(dateString) {
+            const date = new Date(dateString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}/${month}/${year}`;
+        }
+
+        async function saveTransaction() {
+            const transaction = {
+                id: Date.now(),
+                bank: document.getElementById('bankName').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                journalNo: document.getElementById('journalNo').value,
+                payerName: document.getElementById('payerName').value,
+                payerAccount: document.getElementById('payerAccount').value,
+                receiverName: document.getElementById('receiverName').value,
+                receiverAccount: document.getElementById('receiverAccount').value,
+                date: document.getElementById('transactionDate').value,
+                dateFormatted: formatDateDDMMYYYY(document.getElementById('transactionDate').value),
+                time: document.getElementById('transactionTime').value,
+                remarks: document.getElementById('remarks').value,
+                category: document.getElementById('category').value,
+                timestamp: new Date().toISOString(),
+                synced: false
+            };
+
+            transactions.push(transaction);
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+
+            // Try to sync to Google Sheets immediately
+            const webAppUrl = localStorage.getItem('webAppUrl');
+            if (webAppUrl) {
+                await appendToGoogleSheets(transaction, webAppUrl);
+                showStatus('✅ Transaction saved and synced to Google Sheets!', 'success');
+            } else {
+                showStatus('✅ Transaction saved locally! Connect to Google Sheets to enable auto-sync.', 'success');
+            }
+
+            resetForm();
+            updateRecordCount();
+            displayTransactions();
+            
+            document.getElementById('exportBtn').style.display = 'inline-block';
+            document.getElementById('clearBtn').style.display = 'inline-block';
+            if (webAppUrl) {
+                document.getElementById('syncBtn').style.display = 'inline-block';
+            }
+        }
+
+        async function appendToGoogleSheets(transaction, webAppUrl) {
+            try {
+                const response = await fetch(webAppUrl, {
+                    method: 'POST',
+                    mode: 'no-cors', // Google Apps Script requires this
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(transaction)
+                });
+
+                // Note: no-cors mode doesn't allow reading response, but request is sent
+                transaction.synced = true;
+                localStorage.setItem('transactions', JSON.stringify(transactions));
+                return true;
+                
+            } catch (error) {
+                console.error('Sync error:', error);
+                return false;
+            }
+        }
+
+        async function syncAllToSheets() {
+            const webAppUrl = localStorage.getItem('webAppUrl');
+            if (!webAppUrl) {
+                showStatus('⚠️ Please connect to Google Sheets first', 'error');
+                return;
+            }
+
+            showStatus('🔄 Syncing to Google Sheets...', 'info');
+            
+            let synced = 0;
+            for (let transaction of transactions) {
+                if (!transaction.synced) {
+                    const success = await appendToGoogleSheets(transaction, webAppUrl);
+                    if (success) synced++;
+                    // Add small delay between requests
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+            }
+            
+            showStatus(`✅ Synced ${synced} transaction(s) to Google Sheets!`, 'success');
+            displayTransactions();
+        }
+
+        function displayTransactions() {
+            const tbody = document.getElementById('transactionsBody');
+            tbody.innerHTML = '';
+
+            if (transactions.length === 0) {
+                document.getElementById('transactionsTable').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('transactionsTable').style.display = 'table';
+
+            transactions.slice().reverse().forEach(t => {
+                const row = tbody.insertRow();
+                let bankClass = 'badge-other';
+                if (t.bank.includes('Bank of Bhutan')) bankClass = 'badge-bob';
+                else if (t.bank.includes('National')) bankClass = 'badge-bnb';
+                
+                const bankBadge = `<span class="bank-badge ${bankClass}">${t.bank}</span>`;
+                const syncStatus = t.synced ? '✓ Synced' : '⏳ Pending';
+                
+                row.innerHTML = `
+                    <td>${t.dateFormatted || formatDateDDMMYYYY(t.date)}</td>
+                    <td>${t.payerName}</td>
+                    <td>${t.receiverName}</td>
+                    <td>Nu. ${t.amount.toFixed(2)}</td>
+                    <td>${bankBadge}</td>
+                    <td style="font-size: 12px;">${syncStatus}</td>
+                `;
+            });
+        }
+
+        function updateRecordCount() {
+            const count = transactions.length;
+            const total = transactions.reduce((sum, t) => sum + t.amount, 0);
+            const synced = transactions.filter(t => t.synced).length;
+            
+            document.getElementById('recordCount').innerHTML = 
+                `📝 ${count} transaction${count !== 1 ? 's' : ''} | Total: Nu. ${total.toFixed(2)} | Synced: ${synced}/${count}`;
+            document.getElementById('recordCount').style.display = count > 0 ? 'block' : 'none';
+        }
+
+        function resetForm() {
+            document.getElementById('transactionForm').reset();
+            document.getElementById('formSection').style.display = 'none';
+            document.getElementById('previewContainer').style.display = 'none';
+            document.getElementById('uploadSection').classList.remove('active');
+            document.getElementById('statusMessage').style.display = 'none';
+            
+            document.querySelectorAll('.auto-filled').forEach(el => {
+                if (el.tagName === 'SPAN') {
+                    el.textContent = '';
+                } else {
+                    el.classList.remove('auto-filled');
+                }
+            });
+            
+            currentImage = null;
+        }
+
+        function showStatus(message, type) {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.textContent = message;
+            statusEl.className = 'status-message status-' + type;
+            statusEl.style.display = 'block';
+
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusEl.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        function exportToExcel() {
+            if (transactions.length === 0) {
+                alert('No transactions to export!');
+                return;
+            }
+
+            const excelData = transactions.map(t => ({
+                'Date (DD/MM/YYYY)': t.dateFormatted || formatDateDDMMYYYY(t.date),
+                'Time': t.time || '',
+                'Bank': t.bank,
+                'Journal/RRNO': t.journalNo,
+                'Payer Name': t.payerName,
+                'Payer Account': t.payerAccount || '',
+                'Receiver Name': t.receiverName,
+                'Receiver Account': t.receiverAccount || '',
+                'Amount (Nu.)': t.amount,
+                'Remarks': t.remarks,
+                'Category': t.category || ''
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(excelData);
+            ws['!cols'] = [
+                {wch: 12}, {wch: 10}, {wch: 20}, {wch: 18}, {wch: 25}, 
+                {wch: 18}, {wch: 25}, {wch: 18}, {wch: 12}, {wch: 40}, {wch: 15}
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Transactions');
+
+            const filename = `Transactions_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, filename);
+            
+            showStatus(`✅ Exported ${transactions.length} transactions`, 'success');
+        }
+
+        function clearAllData() {
+            if (confirm(`Delete all ${transactions.length} transactions? This cannot be undone.`)) {
+                transactions = [];
+                localStorage.setItem('transactions', JSON.stringify(transactions));
+                updateRecordCount();
+                displayTransactions();
+                document.getElementById('exportBtn').style.display = 'none';
+                document.getElementById('clearBtn').style.display = 'none';
+                document.getElementById('syncBtn').style.display = 'none';
+                showStatus('🗑️ All transactions cleared', 'info');
+            }
+        }
+
+        document.getElementById('transactionDate').valueAsDate = new Date();
+    </script>
+</body>
+</html>
